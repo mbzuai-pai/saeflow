@@ -1,0 +1,100 @@
+# Production single-backbone, multi-SAE run on a small language model.
+# Four autoencoders share one forward pass: three sparsity levels at layer 3,
+# plus a ReLU baseline at layer 5.
+name: pythia-topk
+seed: 0
+output_dir: runs
+schema_version: 1
+
+backbone:
+  type: causal_lm
+  model: EleutherAI/pythia-70m
+  layers: [3, 5]
+  dtype: bfloat16
+  device: auto
+
+data:
+  type: text
+  batch_size: 16
+  seed: 0
+  kwargs:
+    dataset: NeelNanda/pile-10k
+    tokenizer: EleutherAI/pythia-70m
+    seq_len: 256
+    streaming: true
+
+runtime:
+  mode: async          # overlap the backbone forward with SAE optimisation
+  queue_depth: 2
+  max_steps: 20000
+  device: auto
+
+saes:
+  # Drop the BOS token everywhere: its activation norm is a large outlier that
+  # would otherwise dominate the reconstruction objective.
+  - name: topk16_l3
+    hook: resid_post_3
+    sae: {class: TopKSAE, expansion_factor: 16, k: 16}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 20000, warmup_steps: 500}
+    dead_feature_window: 10000
+    evaluators: [{name: metrics, every: 1000}]
+
+  - name: topk64_l3
+    hook: resid_post_3
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 20000, warmup_steps: 500}
+    evaluators: [{name: metrics, every: 1000}]
+
+  - name: batchtopk64_l3
+    hook: resid_post_3
+    sae: {class: BatchTopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    evaluators: [{name: metrics, every: 1000}]
+
+  - name: relu_l5
+    hook: resid_post_5
+    sae: {class: VanillaSAE, expansion_factor: 16}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    # Ramp the penalty in: applying it at full strength from step 0 collapses
+    # the dictionary before the decoder has learned anything.
+    loss:
+      - {name: reconstruction, kind: sum_mse}
+      - {name: sparsity, coefficient: {name: linear, start: 0.0, end: 5.0, steps: 4000}}
+    resample_dead_every: 5000
+    evaluators: [{name: metrics, every: 1000}]
+
+logging:
+  console_every: 200
+  jsonl: true
+  wandb: true
+  wandb_project: saeflow
+  wandb_group: pythia-topk
+  log_every: 100
+
+checkpoint:
+  every: 2000
+  keep_last: 3
+  keep_best: true
+  monitor: topk64_l3/loss
+  mode: min
+  resume: auto
+
+tune:
+  enabled: false
+  warmup_steps: 3
+  measure_steps: 20
+  strategy: coordinate
+  search:
+    data.batch_size: [8, 16, 32]
+    runtime.mode: [sync, async]
+    runtime.queue_depth: [1, 2, 4]

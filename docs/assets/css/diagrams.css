@@ -1,0 +1,17 @@
+/* Architecture diagrams.
+
+   mermaid fits an SVG to its container by scaling, which cuts both ways: a
+   diagram wider than the column shrinks until its labels are unreadable, and a
+   narrow one gets stretched well past its natural size. The layouts on the
+   architecture page are chosen so neither happens by much; this only keeps a
+   wide one scrollable rather than letting it shrink indefinitely, and stops a
+   narrow one being blown up. */
+.mermaid-diagram {
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  text-align: center;
+}
+
+.mermaid-diagram svg {
+  height: auto;
+}

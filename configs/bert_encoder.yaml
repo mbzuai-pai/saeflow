@@ -1,0 +1,80 @@
+# Sparse autoencoders on an encoder-only model.
+#
+# The encoder path differs from the causal one in ways that matter for the
+# config, not just the class name: hooks are `encoder_layer_N` rather than
+# `resid_post_N`, every position attends bidirectionally so there is no
+# autoregressive structure to exploit, and the corpus is padded rather than
+# packed -- which is why `select_valid_tokens` is doing real work here. It reads
+# the attention mask and drops the padding, so the autoencoders never see a row
+# that is not a real token.
+name: bert-encoder
+seed: 0
+output_dir: runs
+schema_version: 1
+
+backbone:
+  type: bidirectional_lm
+  model: google-bert/bert-base-uncased
+  layers: [4, 8]
+  dtype: bfloat16
+  device: auto
+
+data:
+  type: text
+  batch_size: 16
+  seed: 0
+  kwargs:
+    dataset: NeelNanda/pile-10k
+    tokenizer: google-bert/bert-base-uncased
+    seq_len: 128
+    streaming: true
+
+runtime:
+  mode: async
+  queue_depth: 2
+  max_steps: 8000
+  device: auto
+
+saes:
+  # Two sparsity levels mid-stack, where the features are most interpretable,
+  # plus a wider dictionary late where representations are more distributed.
+  - name: topk32_l4
+    hook: encoder_layer_4
+    sae: {class: TopKSAE, expansion_factor: 16, k: 32}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 8000, warmup_steps: 400}
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk64_l8
+    hook: encoder_layer_8
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 8000, warmup_steps: 400}
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk32_l8_wide
+    hook: encoder_layer_8
+    sae: {class: TopKSAE, expansion_factor: 32, k: 32}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 2.0e-4
+    resample_dead_every: 2000
+    evaluators: [{name: metrics, every: 500}]
+
+logging:
+  console_every: 200
+  jsonl: true
+  wandb: false
+  log_every: 100
+
+checkpoint:
+  every: 1000
+  keep_last: 3
+  keep_best: true
+  monitor: topk64_l8/loss
+  mode: min
+  resume: auto

@@ -1,0 +1,38 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  slow:
+    name: slow and regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      # Install every extra: the transformers, diffusers, and wandb code paths
+      # are import-guarded, so without them the tests that exercise a real model
+      # skip rather than fail, and the gap is invisible.
+      - run: pip install -e ".[dev,transformers,diffusers,wandb]"
+      - name: full suite including slow tests
+        run: pytest -m "not gpu"
+      - name: optional back-ends import cleanly
+        run: |
+          python -c "from saeflow.logging.wandb import WandbLogger; print(WandbLogger)"
+          python -c "from saeflow.data.text import TokenizedTextSource; print(TokenizedTextSource)"
+          python -c "import diffusers, saeflow; print(saeflow.DiTBackbone)"
+      - name: the real-model tests actually ran
+        # importorskip turns a missing extra into a silent pass. Fail loudly if
+        # the diffusion tests were skipped rather than executed.
+        run: pytest -q tests/integration/test_real_diffusers.py -m "" --no-header -rN | tee /dev/stderr | grep -qE "[0-9]+ passed"
+      - name: throughput benchmarks
+        run: python -m benchmarks.run --suite smoke --output benchmarks/results/nightly.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmarks/results/

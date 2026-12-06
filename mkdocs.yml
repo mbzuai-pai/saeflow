@@ -1,0 +1,96 @@
+site_name: SAEFlow
+site_description: Streaming-first, activation-centric, distributed sparse autoencoder training
+repo_url: https://github.com/mbzuai-pai/saeflow
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/weather-night, name: Switch to dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/weather-sunny, name: Switch to light mode}
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          # Docstrings are numpydoc, whose cross-reference syntax is the Sphinx
+          # role. Converting at build time keeps the source idiomatic.
+          options:
+            extensions:
+              - tools/mkdocs/rst_roles.py:SphinxRoles
+            docstring_style: numpy
+            show_source: false
+            show_root_heading: true
+            members_order: source
+            separate_signature: true
+            merge_init_into_class: true
+
+# Vendored so the diagrams survive a doc site served without internet;
+# mkdocs-material would otherwise fetch mermaid from unpkg at runtime.
+extra_css:
+  - assets/css/diagrams.css
+
+extra_javascript:
+  - assets/js/mermaid.min.js
+  - assets/js/mermaid-init.js
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.details
+  - pymdownx.highlight: {anchor_linenums: true}
+  # Mermaid, so the architecture page can draw the dataflow rather than
+  # describe it. The class is deliberately *not* "mermaid": that is what
+  # mkdocs-material's own loader claims, and it would render each block a
+  # second time -- parsing the SVG the first pass produced, and replacing the
+  # diagram with a syntax-error graphic. See docs/assets/js/mermaid-init.js.
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid-diagram
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed: {alternate_style: true}
+  - tables
+  - toc: {permalink: true}
+
+nav:
+  - Home: index.md
+  - Getting started: guides/getting-started.md
+  - Architecture: guides/architecture.md
+  - Core concepts: guides/concepts.md
+  - Guides:
+      - Reading your results: guides/reading-results.md
+      - Troubleshooting: guides/troubleshooting.md
+      - Models: guides/models.md
+      - Backbones: guides/custom-backbone.md
+      - Checkpoints and resume: guides/checkpoints.md
+      - Distributed training: guides/distributed.md
+      - Sweeps and autotuning: guides/sweeps.md
+      - Custom autoencoders: guides/custom-sae.md
+      - Custom evaluators: guides/custom-evaluator.md
+      - Benchmarks: guides/benchmarks.md
+      - Migration: guides/migration.md
+  - API reference:
+      - Overview: api/index.md
+      - Command line: api/cli.md
+      - Activation: api/activation.md
+      - Backbone: api/backbone.md
+      - SAE: api/sae.md
+      - Training: api/training.md
+      - Evaluation: api/evaluation.md
+      - Distributed: api/distributed.md
+      - Infrastructure: api/infrastructure.md
+      - Registry names: api/registries.md
+      - Errors: api/errors.md

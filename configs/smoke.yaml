@@ -1,0 +1,40 @@
+# Smallest useful run: synthetic activations, a few hundred steps, CPU or one GPU.
+# Use it to verify an install or a cluster environment before spending real GPUs.
+name: smoke
+seed: 0
+output_dir: runs
+schema_version: 1
+
+backbone:
+  type: generic
+  device: auto
+  hook_points:
+    - {name: hidden, module: "1"}
+
+data:
+  type: random
+  batch_size: 32
+  shuffle: false
+  infinite: true
+  kwargs: {num_samples: 16384, shape: [64]}
+
+runtime:
+  mode: sync
+  max_steps: 200
+  device: auto
+
+saes:
+  - name: topk
+    hook: hidden
+    sae: {class: TopKSAE, expansion_factor: 4, k: 16}
+    batch_size: 512
+    buffer_capacity: 2048
+    lr: 3.0e-4
+    evaluators: [{name: metrics, every: 4}]   # optimizer steps, not producer steps
+
+logging: {console_every: 50, jsonl: true, wandb: false, log_every: 50}
+checkpoint: {every: 100, keep_last: 2, resume: auto}
+
+notes: |
+  backbone.type=generic needs a torch.nn.Module passed to Experiment.from_config(model=...);
+  examples/01_quickstart.py builds one. For a config-only run, use backbone.type=causal_lm.

@@ -1,0 +1,26 @@
+{
+  "BatchTopKSAE": {
+    "explained_variance": 0.2456396222114563,
+    "l0": 21.154296875,
+    "loss": 2.719191074371338,
+    "reconstruction_mse": 0.7623640298843384,
+    "steps": 20.0,
+    "w_dec_positional_checksum": -4530.3249961686915
+  },
+  "TopKSAE": {
+    "explained_variance": 0.32156991958618164,
+    "l0": 8.0,
+    "loss": 2.6750235557556152,
+    "reconstruction_mse": 0.6856281161308289,
+    "steps": 20.0,
+    "w_dec_positional_checksum": -4720.011975427566
+  },
+  "VanillaSAE": {
+    "explained_variance": 0.30670589208602905,
+    "l0": 31.248046875,
+    "loss": 45.15986633300781,
+    "reconstruction_mse": 0.7006498575210571,
+    "steps": 20.0,
+    "w_dec_positional_checksum": -3776.053970047564
+  }
+}

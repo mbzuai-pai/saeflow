@@ -1,0 +1,91 @@
+# SAEs on a diffusion transformer's residual stream, from generation.
+#
+# The pipeline runs a sampling loop and the tapped blocks fire once per denoising
+# step, so `reduce: concat` keeps the whole trajectory instead of the last step.
+# `output_type: latent` skips the VAE -- nothing here needs the image, and
+# decoding is a third of the cost.
+#
+#   saeflow train configs/sana_sprint.yaml
+#
+# Needs the diffusers extra, a prompt file, and about 40 GB of accelerator memory
+# at 1024x1024 with three autoencoders.
+name: sana-sprint-resid
+seed: 0
+output_dir: runs
+schema_version: 1
+
+backbone:
+  type: pipeline
+  model: Efficient-Large-Model/Sana_Sprint_0.6B_1024px_diffusers
+  blocks: [0, 13, 27]           # first, middle, last of 28
+  dtype: bfloat16
+  device: auto
+  kwargs:
+    reduce: concat
+    call_kwargs:
+      num_inference_steps: 1
+      # SANA-Sprint rejects a value here unless num_inference_steps is exactly 2.
+      intermediate_timesteps: null
+      guidance_scale: 0.0
+      output_type: latent
+      height: 1024
+      width: 1024
+
+data:
+  type: prompt
+  batch_size: 4                 # images per backbone call; this bounds memory
+  seed: 0
+  kwargs:
+    path: data/prompts.jsonl
+
+runtime:
+  mode: async
+  queue_depth: 2
+  max_steps: 20000
+  device: auto
+
+saes:
+  - name: topk64_b0
+    hook: block_0
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: mean_center, d_model: 1152, estimator: geometric_median}]
+    batch_size: 4096
+    lr: 1.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 1.0e-4, total_steps: 20000, warmup_steps: 1000}
+    loss:
+      name: composite
+      terms: [{name: reconstruction}, {name: auxk, coefficient: 0.03125}]
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk64_b13
+    hook: block_13
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: mean_center, d_model: 1152, estimator: geometric_median}]
+    batch_size: 4096
+    lr: 1.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 1.0e-4, total_steps: 20000, warmup_steps: 1000}
+    loss:
+      name: composite
+      terms: [{name: reconstruction}, {name: auxk, coefficient: 0.03125}]
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk64_b27
+    hook: block_27
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: mean_center, d_model: 1152, estimator: geometric_median}]
+    batch_size: 4096
+    lr: 1.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 1.0e-4, total_steps: 20000, warmup_steps: 1000}
+    loss:
+      name: composite
+      terms: [{name: reconstruction}, {name: auxk, coefficient: 0.03125}]
+    evaluators: [{name: metrics, every: 500}]
+
+logging: {console_every: 50, jsonl: true, log_every: 25}
+checkpoint:
+  every: 1000
+  keep_last: 3
+  keep_best: true
+  monitor: topk64_b13/loss
+  mode: min
+  resume: auto

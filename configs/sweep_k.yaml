@@ -1,0 +1,48 @@
+# Sparsity/expansion sweep. Each member is an ordinary run.
+#
+#   saeflow sweep configs/sweep_k.yaml --dry-run
+#   saeflow sweep configs/sweep_k.yaml --index $SLURM_PROCID
+name: pythia-k-sweep
+seed: 0
+output_dir: runs
+schema_version: 1
+
+backbone:
+  type: causal_lm
+  model: EleutherAI/pythia-70m
+  layers: [3]
+  dtype: bfloat16
+  device: auto
+
+data:
+  type: text
+  batch_size: 16
+  kwargs:
+    dataset: NeelNanda/pile-10k
+    tokenizer: EleutherAI/pythia-70m
+    seq_len: 256
+
+runtime: {mode: async, queue_depth: 2, max_steps: 10000, device: auto}
+
+saes:
+  - name: topk
+    hook: resid_post_3
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    evaluators: [{name: metrics, every: 1000}]
+
+logging:
+  console_every: 500
+  jsonl: true
+  wandb: true
+  wandb_project: saeflow
+  wandb_group: pythia-k-sweep
+checkpoint: {every: 2000, keep_last: 1, resume: auto}
+
+sweep:
+  grid:
+    saes.0.sae.k: [16, 32, 64, 128]
+    saes.0.sae.expansion_factor: [8, 32]
+  name_template: "{base}-{index:03d}"

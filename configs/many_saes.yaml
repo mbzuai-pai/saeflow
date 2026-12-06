@@ -1,0 +1,109 @@
+# Many autoencoders, one backbone: the case for sharded placement.
+#
+# Seven dictionaries over two layers of the same model. In sharded mode each one
+# lives on its own rank and sees the whole activation stream at its configured
+# batch size, so results are bitwise identical to a single-GPU run -- rank 0
+# runs the backbone once and broadcasts. Use it when autoencoder compute or
+# memory dominates rather than the backbone.
+#
+#   torchrun --nproc_per_node=8 -m saeflow.cli.main train \
+#       configs/many_saes.yaml --parallel-mode sharded
+name: many-saes
+seed: 0
+output_dir: runs
+schema_version: 1
+
+backbone:
+  type: causal_lm
+  model: EleutherAI/pythia-160m
+  layers: [4, 8]
+  dtype: bfloat16
+  device: auto
+
+data:
+  type: text
+  batch_size: 16
+  seed: 0
+  kwargs:
+    dataset: NeelNanda/pile-10k
+    tokenizer: EleutherAI/pythia-160m
+    seq_len: 256
+
+runtime:
+  mode: async
+  queue_depth: 2
+  max_steps: 12000
+  device: auto
+
+saes:
+  - name: topk16_l4_x16
+    hook: resid_post_4
+    sae: {class: TopKSAE, expansion_factor: 16, k: 16}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 12000, warmup_steps: 600}
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk32_l4_x16
+    hook: resid_post_4
+    sae: {class: TopKSAE, expansion_factor: 16, k: 32}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 12000, warmup_steps: 600}
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk64_l4_x16
+    hook: resid_post_4
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 12000, warmup_steps: 600}
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk16_l8_x16
+    hook: resid_post_8
+    sae: {class: TopKSAE, expansion_factor: 16, k: 16}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 12000, warmup_steps: 600}
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk32_l8_x16
+    hook: resid_post_8
+    sae: {class: TopKSAE, expansion_factor: 16, k: 32}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 12000, warmup_steps: 600}
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk64_l8_x16
+    hook: resid_post_8
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 12000, warmup_steps: 600}
+    evaluators: [{name: metrics, every: 500}]
+
+  - name: topk32_l8_x32
+    hook: resid_post_8
+    sae: {class: TopKSAE, expansion_factor: 32, k: 32}
+    transform: [{name: select_valid_tokens, drop_first: 1}]
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 12000, warmup_steps: 600}
+    evaluators: [{name: metrics, every: 500}]
+
+logging: {console_every: 250, jsonl: true, wandb: false, log_every: 100}
+checkpoint:
+  every: 1000
+  keep_last: 3
+  keep_best: true
+  monitor: topk64_l8_x16/loss
+  mode: min
+  resume: auto

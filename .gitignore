@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Project outputs
+runs/
+outputs/
+checkpoints/
+wandb/
+artifacts/
+benchmarks/results/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# docs build
+site/
+
+# Editor / agent local config
+.claude/

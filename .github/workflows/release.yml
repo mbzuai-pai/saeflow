@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: build and publish to PyPI
+    runs-on: ubuntu-latest
+    environment: pypi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check dist/*
+      - name: verify the tag matches the package version
+        if: github.event_name == 'release'
+        run: |
+          version=$(python -c "import re,pathlib; print(re.search(r'\"(.+)\"', pathlib.Path('src/saeflow/_version.py').read_text()).group(1))")
+          tag="${GITHUB_REF_NAME#v}"
+          test "$version" = "$tag" || { echo "version $version != tag $tag"; exit 1; }
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -1,0 +1,43 @@
+# Diffusion-transformer activations.
+#
+# backbone.type=dit needs the transformer passed in Python -- the pipeline class
+# varies too much between model families to name in a config:
+#
+#   from diffusers import DiTPipeline
+#   pipe = DiTPipeline.from_pretrained("facebook/DiT-XL-2-256")
+#   sf.Experiment.from_config(config, model=pipe.transformer, data=latents)
+name: dit-sae
+seed: 0
+output_dir: runs
+schema_version: 1
+
+backbone:
+  type: dit
+  blocks: [6, 14, 22]
+  dtype: bfloat16
+  device: auto
+  kwargs:
+    # Rectified-flow models are trained with most weight in the middle of the
+    # schedule; sampling the same way keeps the features on-distribution.
+    timestep_sampler: {name: logit_normal, mean: 0.0, std: 1.0}
+    patch_size: 2
+    num_train_timesteps: 1000
+
+data:
+  type: tensor
+  batch_size: 8
+  kwargs: {path: data/latents.pt, key: latents}
+
+runtime: {mode: async, queue_depth: 2, max_steps: 20000, device: auto}
+
+saes:
+  - name: topk_b14
+    hook: block_14
+    sae: {class: TopKSAE, expansion_factor: 16, k: 64}
+    batch_size: 4096
+    lr: 3.0e-4
+    lr_schedule: {name: warmup_cosine, peak: 3.0e-4, total_steps: 20000, warmup_steps: 500}
+    evaluators: [{name: metrics, every: 1000}]
+
+logging: {console_every: 200, jsonl: true, wandb: true, wandb_project: saeflow-dit}
+checkpoint: {every: 2000, keep_last: 3, resume: auto}

@@ -1,0 +1,171 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "saeflow"
+dynamic = ["version"]
+description = "Streaming-first, activation-centric, distributed sparse autoencoder training."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "PolyForm-Noncommercial-1.0.0" }
+authors = [{ name = "Jiahao Zhang" }]
+keywords = [
+    "sparse-autoencoder",
+    "mechanistic-interpretability",
+    "activations",
+    "distributed-training",
+    "pytorch",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.26",
+    "torch>=2.4",
+    "pyyaml>=6.0",
+    "typing-extensions>=4.10; python_version < '3.13'",
+]
+
+[project.optional-dependencies]
+wandb = ["wandb>=0.17"]
+transformers = ["transformers>=4.44", "datasets>=3.0"]
+diffusers = ["diffusers>=0.31"]
+dev = [
+    "ruff>=0.6",
+    "pyright>=1.1.380",
+    "pre-commit>=3.8",
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "pytest-timeout>=2.3",
+    # Shuffles test order. The registries are module-level, so a test that
+    # registers a custom SAE used to leak the name into everything after it.
+    "pytest-randomly>=3.15",
+    # A documentation library in the test extra, deliberately: the mkdocs
+    # extension in tools/ rewrites every docstring at build time, so it is tested
+    # like any other code -- and a test suite that needs the docs extra installed
+    # in order to collect is a test suite contributors cannot run.
+    "griffe>=1.0",
+]
+docs = ["mkdocs-material>=9.5", "mkdocstrings[python]>=0.26"]
+all = ["saeflow[wandb,transformers,diffusers]"]
+
+[project.urls]
+Homepage = "https://github.com/mbzuai-pai/saeflow"
+Documentation = "https://github.com/mbzuai-pai/saeflow#readme"
+Repository = "https://github.com/mbzuai-pai/saeflow"
+Issues = "https://github.com/mbzuai-pai/saeflow/issues"
+
+[project.scripts]
+saeflow = "saeflow.cli.main:main"
+
+[tool.hatch.version]
+path = "src/saeflow/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/saeflow"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/saeflow", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
+
+# ----------------------------------------------------------------------------
+# ruff
+# ----------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "benchmarks", "examples"]
+extend-exclude = ["vendor"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # bugbear
+    "A",    # builtins shadowing
+    "C4",   # comprehensions
+    "SIM",  # simplify
+    "RUF",  # ruff-specific
+    "D",    # pydocstyle
+    "ANN",  # annotations
+    "PTH",  # pathlib
+    "TID",  # tidy imports
+]
+ignore = [
+    "D105",   # magic method docstrings
+    "D107",   # __init__ docstring (documented on the class)
+    "ANN401", # allow Any in deliberately generic signatures
+    "B008",   # function call in default argument (used for dataclass factories)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# __all__ is grouped by subsystem with section comments, which is far more
+# navigable for a 100+ name public API than one alphabetical block.
+"src/saeflow/__init__.py" = ["RUF022"]
+"tests/**" = ["D", "ANN"]
+"benchmarks/**" = ["D", "ANN"]
+"scripts/**" = ["D", "ANN"]
+"examples/**" = ["D", "ANN"]
+"docs/**" = ["D", "ANN"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["saeflow"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+# ----------------------------------------------------------------------------
+# pyright
+# ----------------------------------------------------------------------------
+[tool.pyright]
+include = ["src/saeflow"]
+exclude = ["**/__pycache__"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+reportMissingImports = "warning"
+reportPrivateImportUsage = false
+
+# ----------------------------------------------------------------------------
+# pytest
+# ----------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+timeout = 600
+markers = [
+    "slow: long-running tests (deselect with '-m \"not slow\"')",
+    "gpu: requires at least one CUDA/ROCm device",
+    "multigpu: requires at least two accelerator devices",
+    "distributed: spawns multiple processes",
+    "regression: fixed-seed numerical regression tests",
+    "benchmark: performance benchmarks",
+]
+filterwarnings = ["error::DeprecationWarning:saeflow.*"]
+
+[tool.coverage.run]
+source = ["src/saeflow"]
+branch = true
+omit = ["*/cli/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+]
