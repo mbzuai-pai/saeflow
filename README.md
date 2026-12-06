@@ -63,8 +63,6 @@ failing case is now in [`tests/regression/test_adversarial_review.py`](tests/reg
 
 ## Install
 
-Authenticate for code access with `gh auth login` and `gh auth setup-git`.
-
 ```bash
 pip install "saeflow @ git+https://github.com/mbzuai-pai/saeflow"
 ```
@@ -227,3 +225,19 @@ release, and old checkpoints and configs stay readable via their `format_version
 ## License
 
 [PolyForm Noncommercial License 1.0.0](LICENSE), for non-commercial use; copyright 2026 Jiahao Zhang and Shiyu Jiang.
+
+<!-- riboloop:resources (made by the RiboLoop brand kit; change release/pieces.json there, not this block) -->
+## Used in RiboLoop
+
+SAEFlow is general infrastructure for sparse-autoencoder training. The sparse autoencoders of the RiboLoop RNA foundation models were trained with it, through [RiboLoop-SAE](https://github.com/mbzuai-pai/RiboLoop-SAE).
+
+| Resource | Where |
+|---|---|
+| Project page | [pa-interp.github.io/riboloop](https://pa-interp.github.io/riboloop/) |
+| Demo | [riboloop-demo.hf.space](https://riboloop-demo.hf.space) |
+| Paper | coming soon |
+| Code | [RiboLoop](https://github.com/mbzuai-pai/RiboLoop) (models and inference) · [RiboLoop-Bench](https://github.com/mbzuai-pai/RiboLoop-Bench) (benchmarks) · [RiboLoop-SAE](https://github.com/mbzuai-pai/RiboLoop-SAE) (sparse autoencoders) · [SAEFlow](https://github.com/mbzuai-pai/saeflow) (general SAE training) |
+| Models | [Foundation models](https://huggingface.co/collections/mbzuai-pai-lab/riboloop-foundation-models-6b0728d48b18b4207d600c42) · [Sparse autoencoders](https://huggingface.co/collections/mbzuai-pai-lab/riboloop-sparse-autoencoders-6b0728d5ab380775445fd420) · [Trained heads](https://huggingface.co/mbzuai-pai-lab/RiboLoop-Heads) |
+| Datasets | [Benchmark datasets](https://huggingface.co/collections/mbzuai-pai-lab/riboloop-benchmark-datasets-6b0728d955f90e6d55059fa3) · [SAE sequences and concepts](https://huggingface.co/collections/mbzuai-pai-lab/riboloop-sae-datasets-6b0728db37477c9c532573ce) |
+
+<!-- /riboloop:resources -->
