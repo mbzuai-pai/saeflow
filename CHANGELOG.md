@@ -744,6 +744,3 @@ throughput varying under 0.15%.
 - **Infrastructure** — versioned checkpoints with exact resume, typed configuration with
   sweep expansion, console / JSONL / W&B logging, profiler, semantics-preserving
   autotuner, `saeflow` CLI, benchmarks, and Slurm launch scripts.
-
-[Unreleased]: https://github.com/mbzuai-pai/saeflow/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/mbzuai-pai/saeflow/releases/tag/v0.1.0
