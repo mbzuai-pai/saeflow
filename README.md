@@ -226,6 +226,25 @@ release, and old checkpoints and configs stay readable via their `format_version
 
 [PolyForm Noncommercial License 1.0.0](LICENSE), for non-commercial use; copyright 2026 Jiahao Zhang and Shiyu Jiang.
 
+<!-- riboloop:citation (made by the RiboLoop brand kit; change release/pieces.json there, not this block) -->
+## Citation
+
+SAEFlow was built for the RiboLoop project. If it helps your work, please cite the RiboLoop paper ([arXiv:2612.12434](https://arxiv.org/abs/2612.12434)):
+
+```bibtex
+@misc{zhang2026riboloop,
+  title         = {RiboLoop: A parameter-efficient and interpretable RNA foundation Model},
+  author        = {Jiahao Zhang and Shiyu Jiang and Xinyue Xu and Jiayuan Ding and Hao Wang and Mohsen Guizani and Fakhreddine Karray and Le Song and Chenglong Li and Adrian Weller and Yanjun Li and Lijie Hu},
+  year          = {2026},
+  eprint        = {2612.12434},
+  archivePrefix = {arXiv},
+  primaryClass  = {q-bio.BM},
+  url           = {https://arxiv.org/abs/2612.12434}
+}
+```
+
+<!-- /riboloop:citation -->
+
 <!-- riboloop:resources (made by the RiboLoop brand kit; change release/pieces.json there, not this block) -->
 ## Used in RiboLoop
 
@@ -235,7 +254,7 @@ SAEFlow is general infrastructure for sparse-autoencoder training. The sparse au
 |---|---|
 | Project page | [pa-interp.github.io/riboloop](https://pa-interp.github.io/riboloop/) |
 | Demo | [riboloop-demo.hf.space](https://riboloop-demo.hf.space) |
-| Paper | coming soon |
+| Paper | [arXiv:2612.12434](https://arxiv.org/abs/2612.12434) |
 | Code | [RiboLoop](https://github.com/mbzuai-pai/RiboLoop) (models and inference) · [RiboLoop-Bench](https://github.com/mbzuai-pai/RiboLoop-Bench) (benchmarks) · [RiboLoop-SAE](https://github.com/mbzuai-pai/RiboLoop-SAE) (sparse autoencoders) · [SAEFlow](https://github.com/mbzuai-pai/saeflow) (general SAE training) |
 | Models | [Foundation models](https://huggingface.co/collections/mbzuai-pai-lab/riboloop-foundation-models-6b0728d48b18b4207d600c42) · [Sparse autoencoders](https://huggingface.co/collections/mbzuai-pai-lab/riboloop-sparse-autoencoders-6b0728d5ab380775445fd420) · [Trained heads](https://huggingface.co/mbzuai-pai-lab/RiboLoop-Heads) |
 | Datasets | [Benchmark datasets](https://huggingface.co/collections/mbzuai-pai-lab/riboloop-benchmark-datasets-6b0728d955f90e6d55059fa3) · [SAE sequences and concepts](https://huggingface.co/collections/mbzuai-pai-lab/riboloop-sae-datasets-6b0728db37477c9c532573ce) |
